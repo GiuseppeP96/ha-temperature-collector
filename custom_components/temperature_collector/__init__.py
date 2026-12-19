@@ -9,8 +9,9 @@ from .bus import acquire_bus, release_bus
 from .cloud_mqtt import EntityMirror, async_withdraw, settings_from_options
 from .const import DOMAIN
 from .coordinator import CollectorConfigEntry, CollectorCoordinator
+from .number import OFFSET_KEY
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.NUMBER, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: CollectorConfigEntry) -> bool:
@@ -26,7 +27,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CollectorConfigEntry) ->
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if (mqtt_settings := settings_from_options(entry.options)) is not None:
-        mirror = EntityMirror(hass, entry, DOMAIN, mqtt_settings)
+        mirror = EntityMirror(
+            hass, entry, DOMAIN, mqtt_settings, excluded_translation_keys=frozenset({OFFSET_KEY})
+        )
         await mirror.async_start()
         entry.async_on_unload(mirror.async_stop)
     return True

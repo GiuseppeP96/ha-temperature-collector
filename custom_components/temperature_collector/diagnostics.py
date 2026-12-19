@@ -25,4 +25,5 @@ async def async_get_config_entry_diagnostics(
         "last_update_success": coordinator.last_update_success,
         "consecutive_failures": coordinator.failures,
         "temperatures": {str(ch): value for ch, value in coordinator.data.items()},
+        "offsets": {str(ch): value for ch, value in coordinator.offsets.items()},
     }

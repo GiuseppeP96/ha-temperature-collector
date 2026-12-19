@@ -4,6 +4,11 @@
       "channel": {
         "default": "mdi:thermometer"
       }
+    },
+    "number": {
+      "offset": {
+        "default": "mdi:thermometer-plus"
+      }
     }
   }
 }

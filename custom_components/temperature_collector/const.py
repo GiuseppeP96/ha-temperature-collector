@@ -24,3 +24,6 @@ DEFAULT_INTERVAL = 30
 FAILURES_BEFORE_ISSUE = 5
 ISSUE_NOT_RESPONDING = "not_responding"
 ISSUE_REFUSED = "read_refused"
+
+# Offsets rarely change: they are re-read every N update cycles and after every write.
+OFFSET_REFRESH_EVERY = 10

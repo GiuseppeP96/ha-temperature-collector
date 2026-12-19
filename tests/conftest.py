@@ -45,6 +45,9 @@ class FakeModbus:
     def __init__(self) -> None:
         self.registers = list(REGISTERS)
         self.mode = "ok"  # ok | refuse | down | raise | none | short
+        self.memory: dict[int, int] = {}  # other holding registers (offsets), default 0
+        self.refuse_offsets = False
+        self.ignore_writes = False
         self._connected = False
         self.calls: list[tuple[str, int, int, int]] = []
         self.closed = 0
@@ -73,7 +76,21 @@ class FakeModbus:
             return Response([], error=True)
         if self.mode == "short":
             return Response(self.registers[: count - 1])
+        if address != 0:
+            if self.refuse_offsets:
+                return Response([], error=True)
+            return Response([self.memory.get(address + i, 0) for i in range(count)])
         return Response((self.registers * 2)[:count])
+
+    async def write_register(self, address: int, *, value: int, device_id: int) -> Response:
+        self.calls.append(("write", address, value, device_id))
+        if self.mode == "refuse" or self.refuse_offsets:
+            return Response([], error=True)
+        if self.mode == "raise":
+            raise OSError("line broken")
+        if not self.ignore_writes:
+            self.memory[address] = value
+        return Response([value])
 
     async def read_input_registers(self, address: int, *, count: int, device_id: int) -> Response | None:
         return await self._read("input", address, count, device_id)

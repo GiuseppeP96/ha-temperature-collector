@@ -62,6 +62,11 @@
       "channel": {
         "name": "Temperatura canale {channel}"
       }
+    },
+    "number": {
+      "offset": {
+        "name": "Correzione canale {channel}"
+      }
     }
   },
   "options": {
@@ -120,6 +125,15 @@
   "exceptions": {
     "read_failed": {
       "message": "Lettura del collector non riuscita: {error}"
+    },
+    "offset_out_of_range": {
+      "message": "La correzione deve essere compresa tra -10 e 10 °C."
+    },
+    "offset_write_failed": {
+      "message": "Scrittura della correzione del canale {channel} non riuscita: {error}"
+    },
+    "offset_not_confirmed": {
+      "message": "Il collector non ha confermato la correzione del canale {channel}."
     }
   },
   "issues": {

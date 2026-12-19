@@ -35,8 +35,8 @@ rules:
 
   # Silver
   action-exceptions:
-    status: exempt
-    comment: The integration registers no actions.
+    status: done
+    comment: Offset writes raise translated HomeAssistantError (range, write failure, no read-back).
   config-entry-unloading: done
   docs-configuration-parameters: done
   docs-installation-parameters: done
@@ -73,8 +73,8 @@ rules:
       A config entry is one collector, hence one device. Probes connected
       after setup get their sensor at the next reading, without a reload.
   entity-category:
-    status: exempt
-    comment: Every entity is a primary temperature measurement.
+    status: done
+    comment: The offsets are configuration entities.
   entity-device-class: done
   entity-disabled-by-default:
     status: exempt

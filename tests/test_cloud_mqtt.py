@@ -46,6 +46,8 @@ async def test_sensors_are_announced_with_bridge_ids(hass: HomeAssistant, modbus
     assert broker.retained[f"{base}/availability"] == "online"
     assert broker.last.kwargs["will"].topic == f"{base}/availability"
     assert f"{base}/+/set/+" in broker.subscriptions
+    # Offsets are calibration settings: they stay local.
+    assert not broker.config("/number/")
     config = _config(broker, "sensor.coll_temperature_channel_1")
     assert config["unique_id"] == "ha_bridge_sensor_coll_temperature_channel_1"
     assert config["default_entity_id"] == "sensor.coll_temperature_channel_1"
@@ -146,6 +148,8 @@ async def test_other_domains_and_commands(hass: HomeAssistant, modbus: FakeModbu
     await send(switch, "power", "ON", retain=True)
     await broker.send(f"{base}/not-an-id/set/power", b"ON")
     await broker.send(f"{base}/garbage", b"x")
+    offset = er.async_get(hass).async_get("number.coll_offset_channel_1")
+    await send(offset, "value", "5")  # excluded from the mirror: refused
     await broker.send(f"{base}/{climate.id}/set/temperature", 23)  # non-bytes payload
     await settle(hass)
 
@@ -156,7 +160,7 @@ async def test_other_domains_and_commands(hass: HomeAssistant, modbus: FakeModbu
     assert count("climate", "set_hvac_mode")[0].data["hvac_mode"] == "off"
     assert count("climate", "set_fan_mode")[0].data["fan_mode"] == "high"
     assert len(count("switch", "turn_on")) == 1 and len(count("switch", "turn_off")) == 1
-    assert count("number", "set_value")[0].data["value"] == 40.0
+    assert [c.data["value"] for c in count("number", "set_value")] == [40.0]  # offset refused
     assert count("select", "select_option")[0].data["option"] == "b"
     assert len(count("button", "press")) == 1
 

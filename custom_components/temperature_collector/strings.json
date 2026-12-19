@@ -62,6 +62,11 @@
       "channel": {
         "name": "Temperature channel {channel}"
       }
+    },
+    "number": {
+      "offset": {
+        "name": "Offset channel {channel}"
+      }
     }
   },
   "options": {
@@ -120,6 +125,15 @@
   "exceptions": {
     "read_failed": {
       "message": "Reading the collector failed: {error}"
+    },
+    "offset_out_of_range": {
+      "message": "The offset must be between -10 and 10 °C."
+    },
+    "offset_write_failed": {
+      "message": "Writing the offset of channel {channel} failed: {error}"
+    },
+    "offset_not_confirmed": {
+      "message": "The collector did not confirm the offset of channel {channel}."
     }
   },
   "issues": {

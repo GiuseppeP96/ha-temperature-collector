@@ -62,8 +62,8 @@ class ModbusBus:
         """A bus that is not shared, for the connection test of the config flow."""
         return cls(ModbusLine(lambda: _make_client(data)))
 
-    async def read_registers(self, slave: int, function: int, address: int, count: int) -> list[int]:
-        method = "read_input_registers" if function == 4 else "read_holding_registers"
+    async def _call(self, method: str, slave: int, address: int, **kwargs: Any) -> Any:
+        """One request on the shared line; transport failures discard the client."""
         loop = asyncio.get_running_loop()
         line = self.line
         async with line.lock:
@@ -75,7 +75,7 @@ class ModbusBus:
                 client = line.get_client()
                 if not client.connected and not await client.connect():
                     raise BusError("Could not connect")
-                response = await getattr(client, method)(address, count=count, device_id=slave)
+                response = await getattr(client, method)(address, device_id=slave, **kwargs)
                 if response is None:
                     raise BusError("no response")
             except asyncio.CancelledError:
@@ -86,12 +86,23 @@ class ModbusBus:
                 raise BusError(f"{method} at {address}: {err}") from err
             finally:
                 line.last_end = loop.time()
+        return response
+
+    async def read_registers(self, slave: int, function: int, address: int, count: int) -> list[int]:
+        method = "read_input_registers" if function == 4 else "read_holding_registers"
+        response = await self._call(method, slave, address, count=count)
         if response.isError():
             raise BusResponseError(f"{method} at {address}: {response}")
         registers: list[int] = list(response.registers)
         if len(registers) < count:
             raise BusResponseError(f"{method} at {address}: short response")
         return registers[:count]
+
+    async def write_register(self, slave: int, address: int, value: int) -> None:
+        """Write one holding register with FC06."""
+        response = await self._call("write_register", slave, address, value=value)
+        if response.isError():
+            raise BusResponseError(f"write_register at {address}: {response}")
 
     def close(self) -> None:
         self.line.discard()
