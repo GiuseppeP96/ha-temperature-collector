@@ -74,7 +74,7 @@ Prima di creare la voce l'integrazione legge tutti i canali: se il modulo non ri
 | N4DSC08, AMDSG08 | 0x00C0–0x00C7 |
 | R4DCB08 | 0x0008–0x000F |
 | NT28B16 | 0x0040–0x004F |
-- **Aggiornamento dati**: a ogni intervallo una sola richiesta Modbus legge tutti i canali. Più moduli sulla stessa porta seriale o dietro lo stesso convertitore condividono una connessione e si alternano richiesta per richiesta, anche se sono voci diverse.
+- **Aggiornamento dati**: a ogni intervallo una sola richiesta Modbus legge tutti i canali. Più moduli sulla stessa porta seriale o dietro lo stesso convertitore condividono una connessione e si alternano richiesta per richiesta, anche se sono voci diverse o di integrazioni diverse (schede relè Waveshare, gateway Aermec).
 - Una sonda collegata dopo l'installazione ottiene il suo sensore alla lettura successiva, senza ricaricare l'integrazione. Una sonda scollegata, o un valore fuori intervallo, rende il sensore non disponibile.
 - Se il modulo non risponde tutti i sensori diventano non disponibili; l'evento viene registrato una volta nel log, e una volta al ritorno.
 - Dopo 5 letture consecutive fallite compare una **riparazione** in Impostazioni → Sistema → Riparazioni («non risponde» o «rifiuta la lettura»), che sparisce da sola alla prima lettura riuscita.
