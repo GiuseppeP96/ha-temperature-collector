@@ -1,0 +1,16 @@
+{
+  "domain": "temperature_collector",
+  "name": "Modbus Temperature Collector",
+  "codeowners": [
+    "@GiuseppeP96"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/GiuseppeP96/ha-temperature-collector",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/GiuseppeP96/ha-temperature-collector/issues",
+  "requirements": [
+    "pymodbus>=3.13.1"
+  ],
+  "version": "0.1.0"
+}

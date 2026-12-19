@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Temperature collector Modbus",
+        "description": "Scegli il modello e il suo indirizzo Modbus. I sensori di temperatura vengono creati automaticamente per i canali con una sonda collegata.",
+        "data": {
+          "name": "Nome",
+          "model": "Modello",
+          "slave": "Indirizzo Modbus",
+          "transport": "Tipo di connessione"
+        },
+        "data_description": {
+          "slave": "Indirizzo di stazione del collector (1-247). Il valore di fabbrica è 1.",
+          "transport": "serial = RS485 diretto; tcp = Modbus TCP; rtu_tcp = RTU su TCP tramite convertitore seriale."
+        }
+      },
+      "reconfigure": {
+        "title": "Riconfigura temperature collector",
+        "data": {
+          "name": "Nome",
+          "model": "Modello",
+          "slave": "Indirizzo Modbus",
+          "transport": "Tipo di connessione"
+        }
+      },
+      "connection": {
+        "title": "Connessione",
+        "data": {
+          "serial_port": "Porta seriale",
+          "baudrate": "Velocità seriale",
+          "host": "Host",
+          "port": "Porta TCP"
+        },
+        "data_description": {
+          "serial_port": "Percorso del dispositivo seriale, ad esempio /dev/ttyUSB0.",
+          "baudrate": "Deve coincidere con il collector. Il valore di fabbrica è 9600.",
+          "host": "Indirizzo IP o nome host del convertitore.",
+          "port": "Porta TCP del convertitore (di solito 502 o la porta del server seriale)."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Questo collector è già configurato.",
+      "reconfigure_successful": "Il collector è stato riconfigurato."
+    },
+    "error": {
+      "invalid_slave": "Inserisci un indirizzo Modbus tra 1 e 247.",
+      "cannot_connect": "Il collector non risponde: verifica indirizzo, porta, velocità e cablaggio.",
+      "wrong_device": "Il dispositivo ha rifiutato la lettura: verifica che il modello scelto corrisponda all'hardware."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "channel": {
+        "name": "Temperatura canale {channel}"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling",
+        "data": {
+          "interval": "Intervallo di aggiornamento (secondi)"
+        },
+        "data_description": {
+          "interval": "Secondi tra due letture. Tutti i canali vengono letti con una sola richiesta."
+        }
+      }
+    }
+  }
+}
