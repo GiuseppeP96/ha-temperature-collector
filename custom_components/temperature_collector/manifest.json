@@ -1,6 +1,9 @@
 {
   "domain": "temperature_collector",
   "name": "Modbus Temperature Collector",
+  "categories": [
+    "sensors.temperature_humidity"
+  ],
   "codeowners": [
     "@GiuseppeP96"
   ],
@@ -9,8 +12,12 @@
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/GiuseppeP96/ha-temperature-collector/issues",
+  "loggers": [
+    "aiomqtt",
+    "pymodbus"
+  ],
   "requirements": [
-    "paho-mqtt>=2.1.0",
+    "aiomqtt>=2.5.1",
     "pymodbus>=3.13.1"
   ],
   "version": "0.1.0"

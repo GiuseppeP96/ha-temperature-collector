@@ -131,15 +131,12 @@ class CollectorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def _device_step(
         self, step_id: str, user_input: dict[str, Any] | None, stored: Mapping[str, Any]
     ) -> ConfigFlowResult:
-        errors: dict[str, str] = {}
         if user_input is not None:
-            if not 1 <= int(user_input[CONF_SLAVE]) <= 247:
-                errors[CONF_SLAVE] = "invalid_slave"
-            else:
-                self._device = {**user_input, CONF_SLAVE: int(user_input[CONF_SLAVE])}
-                return await self.async_step_connection()
+            # The selector already limits the address to 1-247; it arrives as a float.
+            self._device = {**user_input, CONF_SLAVE: int(user_input[CONF_SLAVE])}
+            return await self.async_step_connection()
         return self.async_show_form(
-            step_id=step_id, errors=errors,
+            step_id=step_id,
             data_schema=_device_schema(user_input if user_input is not None else stored),
         )
 

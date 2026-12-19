@@ -11,6 +11,8 @@
           "transport": "Tipo di connessione"
         },
         "data_description": {
+          "name": "Nome mostrato in Home Assistant per questo collector.",
+          "model": "Modello del collector. Determina quali registri vengono letti.",
           "slave": "Indirizzo di stazione del collector (1-247). Il valore di fabbrica è 1.",
           "transport": "serial = RS485 diretto; tcp = Modbus TCP; rtu_tcp = RTU su TCP tramite convertitore seriale."
         }
@@ -22,6 +24,12 @@
           "model": "Modello",
           "slave": "Indirizzo Modbus",
           "transport": "Tipo di connessione"
+        },
+        "data_description": {
+          "name": "Nome mostrato in Home Assistant per questo collector.",
+          "model": "Modello del collector. Determina quali registri vengono letti.",
+          "slave": "Indirizzo di stazione del collector (1-247). Il valore di fabbrica è 1.",
+          "transport": "serial = RS485 diretto; tcp = Modbus TCP; rtu_tcp = RTU su TCP tramite convertitore seriale."
         }
       },
       "connection": {
@@ -45,7 +53,6 @@
       "reconfigure_successful": "Il collector è stato riconfigurato."
     },
     "error": {
-      "invalid_slave": "Inserisci un indirizzo Modbus tra 1 e 247.",
       "cannot_connect": "Il collector non risponde: verifica indirizzo, porta, velocità e cablaggio.",
       "wrong_device": "Il dispositivo ha rifiutato la lettura: verifica che il modello scelto corrisponda all'hardware."
     }
@@ -106,6 +113,21 @@
       "mqtt_tls_error": "Impossibile caricare i file dei certificati.",
       "mqtt_refused": "Il broker ha rifiutato l'accesso.",
       "mqtt_cannot_connect": "Il broker non è raggiungibile: verifica host, porta e certificati."
+    }
+  },
+  "exceptions": {
+    "read_failed": {
+      "message": "Lettura del collector non riuscita: {error}"
+    }
+  },
+  "issues": {
+    "not_responding": {
+      "title": "{name} non risponde",
+      "description": "Il collector {model} all'indirizzo Modbus {slave} non risponde da diverse letture consecutive. Controlla alimentazione, cablaggio RS485 (A/B), velocità, indirizzo e convertitore seriale. La segnalazione sparisce da sola alla prima lettura riuscita."
+    },
+    "read_refused": {
+      "title": "{name} rifiuta la lettura",
+      "description": "Il dispositivo all'indirizzo Modbus {slave} risponde ma rifiuta i registri del modello {model}. Un altro dispositivo potrebbe usare lo stesso indirizzo, oppure il modello scelto è errato: apri l'integrazione, scegli Riconfigura e verifica modello e indirizzo."
     }
   }
 }

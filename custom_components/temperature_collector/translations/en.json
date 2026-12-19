@@ -11,6 +11,8 @@
           "transport": "Connection type"
         },
         "data_description": {
+          "name": "Name shown in Home Assistant for this collector.",
+          "model": "Model of the collector. It decides which registers are read.",
           "slave": "Station address of the collector (1-247). The factory default is 1.",
           "transport": "serial = direct RS485; tcp = Modbus TCP; rtu_tcp = RTU over TCP through a serial converter."
         }
@@ -22,6 +24,12 @@
           "model": "Model",
           "slave": "Modbus address",
           "transport": "Connection type"
+        },
+        "data_description": {
+          "name": "Name shown in Home Assistant for this collector.",
+          "model": "Model of the collector. It decides which registers are read.",
+          "slave": "Station address of the collector (1-247). The factory default is 1.",
+          "transport": "serial = direct RS485; tcp = Modbus TCP; rtu_tcp = RTU over TCP through a serial converter."
         }
       },
       "connection": {
@@ -45,7 +53,6 @@
       "reconfigure_successful": "The collector was reconfigured."
     },
     "error": {
-      "invalid_slave": "Enter a Modbus address between 1 and 247.",
       "cannot_connect": "The collector does not answer: check address, port, baud rate and wiring.",
       "wrong_device": "The device refused the read: check that the selected model matches the hardware."
     }
@@ -106,6 +113,21 @@
       "mqtt_tls_error": "The certificate files could not be loaded.",
       "mqtt_refused": "The broker refused the login.",
       "mqtt_cannot_connect": "The broker is not reachable: check host, port and certificates."
+    }
+  },
+  "exceptions": {
+    "read_failed": {
+      "message": "Reading the collector failed: {error}"
+    }
+  },
+  "issues": {
+    "not_responding": {
+      "title": "{name} does not respond",
+      "description": "The {model} collector at Modbus address {slave} has not answered for several consecutive readings. Check power, RS485 wiring (A/B), baud rate, address and the serial converter. The issue disappears by itself at the next successful reading."
+    },
+    "read_refused": {
+      "title": "{name} refuses the reading",
+      "description": "The device at Modbus address {slave} answers but refuses the {model} registers. Another device may use the same address, or the selected model may be wrong: open the integration, choose Reconfigure and check model and address."
     }
   }
 }

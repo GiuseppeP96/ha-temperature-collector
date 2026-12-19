@@ -19,3 +19,8 @@ DEFAULT_PORT = 502
 
 OPT_INTERVAL = "interval"
 DEFAULT_INTERVAL = 30
+
+# Consecutive failed reads before a repair issue is raised.
+FAILURES_BEFORE_ISSUE = 5
+ISSUE_NOT_RESPONDING = "not_responding"
+ISSUE_REFUSED = "read_refused"

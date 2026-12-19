@@ -8,7 +8,10 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import CollectorConfigEntry
 
-TO_REDACT = {"host", "serial_port", "unique_id", "title", "name"}
+TO_REDACT = {
+    "host", "serial_port", "unique_id", "title", "name",
+    "mqtt_host", "mqtt_username", "mqtt_password", "mqtt_ca", "mqtt_cert", "mqtt_key",
+}
 
 
 async def async_get_config_entry_diagnostics(
@@ -17,8 +20,9 @@ async def async_get_config_entry_diagnostics(
     coordinator = entry.runtime_data
     return {
         "entry": async_redact_data(dict(entry.data), TO_REDACT),
-        "options": dict(entry.options),
+        "options": async_redact_data(dict(entry.options), TO_REDACT),
         "model": coordinator.model.name,
         "last_update_success": coordinator.last_update_success,
+        "consecutive_failures": coordinator.failures,
         "temperatures": {str(ch): value for ch, value in coordinator.data.items()},
     }

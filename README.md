@@ -1,55 +1,173 @@
 # Modbus Temperature Collector — integrazione Home Assistant
 
-Integrazione custom che configura automaticamente i termometri dei moduli di acquisizione temperatura Modbus RTU. Si sceglie il modello e l'indirizzo: i sensori vengono creati solo per i canali con una sonda collegata.
+[![Validate](https://github.com/GiuseppeP96/ha-temperature-collector/actions/workflows/validate.yml/badge.svg)](https://github.com/GiuseppeP96/ha-temperature-collector/actions/workflows/validate.yml)
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
 
-**Non ancora collaudata su hardware reale.** Gli indirizzi dei registri provengono dai datasheet dei moduli. Il primo test va fatto confrontando i valori con un termometro di riferimento.
+Integrazione per i moduli di acquisizione temperatura **Modbus RTU** su RS485 (eletechsup e compatibili). Si sceglie il modello e l'indirizzo: l'integrazione legge i canali e crea un sensore di temperatura solo per quelli con una sonda collegata.
 
-## Modelli supportati
+La conformità alla [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/rules/) di Home Assistant fino al livello **Platinum** è documentata regola per regola in [`quality_scale.yaml`](custom_components/temperature_collector/quality_scale.yaml).
 
-| Modello | Canali | Sonde | Lettura |
-|---|---|---|---|
-| N4DSC08 | 8 | DS18B20 | FC04, registri 0–7 |
-| AMDSG08 | 8 | DS18B20 | FC04, registri 0–7 |
-| R4DCB08 | 8 | NTC | FC03, registri 0–7 |
-| NT28B16 | 16 | NTC | FC03, registri 0–15 |
+**Non ancora collaudata su hardware reale.** Gli indirizzi dei registri provengono dai datasheet dei moduli: alla prima installazione confronta i valori con un termometro di riferimento.
 
-Per tutti i modelli il valore è un intero con segno a 16 bit in decimi di °C. Il valore `0x8000` indica sonda assente o in errore.
+## Dispositivi supportati
 
-## Come funziona
+| Modello | Canali | Sonde | Lettura | Intervallo valido |
+|---|---|---|---|---|
+| N4DSC08 | 8 | DS18B20 | FC04, registri 0–7 | −55…125 °C |
+| AMDSG08 | 8 | DS18B20 | FC04, registri 0–7 | −55…125 °C |
+| R4DCB08 | 8 | NTC 10K | FC03, registri 0–7 | −55…150 °C |
+| NT28B16 | 16 | NTC 10K | FC03, registri 0–15 | −55…150 °C |
 
-1. **Aggiungi integrazione** → «Modbus Temperature Collector», scegli nome, modello, indirizzo Modbus (1–247, default di fabbrica 1) e tipo di connessione.
-2. Inserisci la porta seriale e la velocità (default 9600 8N1), oppure host e porta per Modbus TCP / RTU su TCP.
-3. L'integrazione legge una volta tutti i canali. Se il modulo non risponde o rifiuta la lettura (modello sbagliato) il form lo segnala.
-4. Viene creato un dispositivo con un sensore di temperatura per ogni canale con sonda.
+Per tutti i modelli il valore è un intero con segno a 16 bit in decimi di °C; `0x8000` indica sonda assente o in errore. Altri moduli con la stessa mappa di registri dovrebbero funzionare scegliendo il modello equivalente, ma non sono verificati. Non sono supportati i moduli PT100/termocoppia, che usano registri diversi.
 
-Una lettura sola per ciclo copre tutti i canali (intervallo predefinito 30 s, modificabile da Opzioni). Una sonda collegata in seguito compare senza ricaricare l'integrazione. Una sonda scollegata rende il sensore non disponibile.
+## Casi d'uso
 
-Più moduli sulla stessa linea RS485 (o dietro lo stesso convertitore TCP) condividono un'unica connessione con le richieste serializzate, anche se appartengono a voci di configurazione diverse. Ogni modulo deve avere un indirizzo diverso.
+- Temperature di mandata e ripresa di UTA, collettori e circuiti idronici con sonde DS18B20 o NTC.
+- Monitoraggio di locali tecnici e quadri elettrici con allarmi su soglia.
+- Replica delle temperature locali su un Home Assistant remoto tramite il mirror MQTT, senza VPN.
 
-## Limiti
+## Prerequisiti
 
-- Sola lettura: nessuna scrittura (correzione offset, indirizzo, velocità) dall'integrazione.
-- Intervalli di validità: DS18B20 −55…125 °C, NTC −55…150 °C. Valori fuori intervallo diventano non disponibili. Per gli NTC l'intervallo è una scelta prudente, non un dato del datasheet.
-- Il modello AMDSG08 non documenta il valore di errore: si assume `0x8000` come per N4DSC08.
-- La resistenza NTC (registri 0x20 dell'NT28B16) non è esposta.
+- Home Assistant 2026.12.0 o successivo.
+- Collegamento RS485: adattatore USB/seriale sull'host di Home Assistant, oppure un convertitore Ethernet/RS485 (Modbus TCP o RTU su TCP).
+- Indirizzo Modbus e velocità del modulo (valori di fabbrica: indirizzo 1, 9600 baud, 8N1). Ogni modulo sulla stessa linea deve avere un indirizzo diverso.
 
 ## Installazione
 
-HACS → repository personalizzato → `https://github.com/GiuseppeP96/ha-temperature-collector` (categoria Integrazione), oppure copia `custom_components/temperature_collector` in `config/custom_components` e riavvia.
+1. HACS → menu ⋮ → **Repository personalizzati** → `https://github.com/GiuseppeP96/ha-temperature-collector`, categoria **Integrazione**.
+2. Installa «Modbus Temperature Collector» e riavvia Home Assistant.
+3. **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Modbus Temperature Collector.**
 
-Richiede Home Assistant 2026.12.0 o successivo e `pymodbus>=3.13.1`.
+In alternativa copia `custom_components/temperature_collector` in `config/custom_components` e riavvia.
+
+### Parametri di configurazione
+
+| Campo | Descrizione |
+|---|---|
+| Nome | Nome del dispositivo in Home Assistant. |
+| Modello | Determina funzione Modbus, registri e numero di canali. |
+| Indirizzo Modbus | Indirizzo di stazione del modulo, 1–247. |
+| Tipo di connessione | `serial` (RS485 diretto), `tcp` (Modbus TCP) oppure `rtu_tcp` (frame RTU su TCP, tipico dei convertitori seriali). |
+| Porta seriale, velocità | Solo per `serial`: per esempio `/dev/ttyUSB0`, 1200–115200 baud. Parità N, 8 bit, 1 stop. |
+| Host, porta TCP | Solo per `tcp` e `rtu_tcp`. |
+
+Prima di creare la voce l'integrazione legge tutti i canali: se il modulo non risponde compare «impossibile comunicare», se risponde ma rifiuta i registri compare «verifica il modello». Lo stesso modulo (connessione e indirizzo) non può essere configurato due volte.
+
+### Opzioni
+
+**Impostazioni → Dispositivi e servizi → Modbus Temperature Collector → Configura:**
+
+- **Polling**: intervallo di aggiornamento, 5–3600 s (predefinito 30 s).
+- **Mirror MQTT**: vedi la sezione dedicata.
+
+**Riconfigura** (menu ⋮ della voce) permette di cambiare nome, modello, indirizzo e connessione senza eliminare la voce; la nuova configurazione viene provata prima di essere salvata.
+
+## Entità e funzionamento
+
+- Un dispositivo per modulo, con un sensore **Temperatura canale N** (classe `temperature`, °C, `measurement`) per ogni canale con sonda.
+- **Aggiornamento dati**: a ogni intervallo una sola richiesta Modbus legge tutti i canali. Più moduli sulla stessa porta seriale o dietro lo stesso convertitore condividono una connessione e si alternano richiesta per richiesta, anche se sono voci diverse.
+- Una sonda collegata dopo l'installazione ottiene il suo sensore alla lettura successiva, senza ricaricare l'integrazione. Una sonda scollegata, o un valore fuori intervallo, rende il sensore non disponibile.
+- Se il modulo non risponde tutti i sensori diventano non disponibili; l'evento viene registrato una volta nel log, e una volta al ritorno.
+- Dopo 5 letture consecutive fallite compare una **riparazione** in Impostazioni → Sistema → Riparazioni («non risponde» o «rifiuta la lettura»), che sparisce da sola alla prima lettura riuscita.
+- **Diagnostica** scaricabile dal menu del dispositivo, con host, porta seriale e dati MQTT oscurati.
+
+L'integrazione non fornisce azioni, condizioni o trigger propri: si usano quelli standard dei sensori.
+
+## Esempi di automazione
+
+Notifica se la mandata supera i 45 °C per 5 minuti:
+
+```yaml
+automation:
+  - alias: "Mandata UTA troppo calda"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.uta_temperatura_canale_1
+        above: 45
+        for: "00:05:00"
+    actions:
+      - action: notify.notify
+        data:
+          message: "Mandata UTA a {{ states('sensor.uta_temperatura_canale_1') }} °C"
+```
+
+Avviso se una sonda smette di rispondere:
+
+```yaml
+automation:
+  - alias: "Sonda non disponibile"
+    triggers:
+      - trigger: state
+        entity_id: sensor.uta_temperatura_canale_1
+        to: "unavailable"
+        for: "00:10:00"
+    actions:
+      - action: persistent_notification.create
+        data:
+          message: "La sonda del canale 1 non risponde da 10 minuti."
+```
 
 ## Mirror MQTT per un Home Assistant remoto (opzionale)
 
-Da Opzioni → «Mirror MQTT» l'integrazione può pubblicare le proprie entità su un broker MQTT con TLS e accettare i comandi dal broker. Serve a replicare le entità su un Home Assistant remoto (per esempio in cloud) senza VPN.
+Da Opzioni → «Mirror MQTT» l'integrazione pubblica le proprie entità su un broker MQTT con TLS e accetta i comandi dal broker. Serve a replicare le entità su un Home Assistant remoto (per esempio in cloud) senza VPN.
 
-- Usa un **client MQTT proprio**, non l'integrazione MQTT di Home Assistant. In locale non occorre configurare MQTT e non si creano entità MQTT duplicate.
-- L'Home Assistant remoto deve avere l'integrazione MQTT collegata allo stesso broker, con lo stesso prefisso di discovery (predefinito `homeassistant`). Le entità compaiono da sole.
-- Accesso con certificato client (file CA, certificato e chiave sul filesystem dell'host locale); utente e password sono facoltativi. Il form verifica che i file esistano e che il broker risponda.
-- Sono replicate le entità abilitate di tipo sensor, binary_sensor, climate, switch, number, select e button. Le entità disabilitate di default vanno prima abilitate in locale.
-- I comandi ricevuti eseguono il servizio Home Assistant sull'entità locale, con gli stessi controlli di un comando dall'interfaccia: se le scritture sono disabilitate nella configurazione, il comando viene rifiutato. Sono accettati solo comandi per entità di questa voce.
-- Disponibilità: un topic con last-will segna offline tutte le entità remote se l'integrazione o la rete cade. I comandi non sono retained, quindi un comando inviato mentre l'integrazione è offline non viene eseguito al ritorno.
-- Se si sostituisce un bridge Node-RED con questo mirror, va spento il bridge per le stesse entità, altrimenti nel cloud compaiono doppie.
-- Disattivando il mirror (o cambiando broker o prefisso, o eliminando la voce) i topic retained vengono cancellati dal broker e le entità spariscono dall'Home Assistant remoto. Se il broker non è raggiungibile in quel momento resta un avviso nel log e i topic restano sul broker.
-- Gli identificativi coincidono con quelli del vecchio bridge Node-RED (`unique_id` `ha_bridge_<entity_id>` e `default_entity_id` uguale all'entity_id locale): nel cloud le entità mantengono lo stesso entity_id. I comandi retained vengono ignorati.
-- I certificati e la password sono salvati nelle opzioni della voce. Copiarli in backup richiede attenzione.
+| Campo | Descrizione |
+|---|---|
+| Abilita il mirror MQTT | Attiva o disattiva la replica. |
+| Host, porta del broker | Porta predefinita 8883 (TLS). |
+| File CA, certificato e chiave client | Percorsi sull'host locale, per esempio `/config/certs/ca.crt`. CA vuota = certificati di sistema. Certificato e chiave vanno indicati insieme. |
+| Utente, password | Facoltativi. |
+| Prefisso dei topic | Base dei topic di stato e comando (predefinito `ha_bridge`). |
+| Prefisso di discovery | Quello dell'Home Assistant remoto (predefinito `homeassistant`). |
+
+- Usa un **client MQTT proprio** (aiomqtt, asyncio), non l'integrazione MQTT di Home Assistant. In locale non occorre configurare MQTT e non si creano entità MQTT duplicate.
+- L'Home Assistant remoto deve avere l'integrazione MQTT collegata allo stesso broker, con lo stesso prefisso di discovery. Le entità compaiono da sole.
+- Il form verifica che i file esistano, che i certificati siano validi e che il broker accetti l'accesso.
+- Sono replicate le entità abilitate di tipo sensor, binary_sensor, climate, switch, number, select e button della voce.
+- I comandi ricevuti eseguono il servizio Home Assistant sull'entità locale, con gli stessi controlli di un comando dall'interfaccia. Sono accettati solo comandi per entità di questa voce; i comandi retained vengono ignorati.
+- Disponibilità: un topic con last-will segna offline tutte le entità remote se l'integrazione o la rete cade. Dopo una riconnessione tutte le entità vengono ripubblicate.
+- Disattivando il mirror, cambiando broker o prefisso, o eliminando la voce, i topic retained vengono cancellati dal broker e le entità spariscono dall'Home Assistant remoto. Se il broker non è raggiungibile in quel momento resta un avviso nel log e i topic restano sul broker.
+- Gli identificativi coincidono con quelli del vecchio bridge Node-RED (`unique_id` `ha_bridge_<entity_id>`, `default_entity_id` uguale all'entity_id locale): nel cloud le entità mantengono lo stesso entity_id. Se si sostituisce il bridge, va spento per le stesse entità.
+- I percorsi dei certificati e la password sono salvati nelle opzioni della voce.
+
+## Limitazioni note
+
+- Sola lettura: correzione offset, indirizzo e velocità del modulo vanno impostati con altri strumenti.
+- La linea RS485 ammette un solo master: non usare in parallelo ESPHome, Node-RED o un BMS sulla stessa linea.
+- Gli intervalli NTC sono una scelta prudente, non un dato del datasheet. L'AMDSG08 non documenta il valore di errore: si assume `0x8000`.
+- La resistenza NTC dell'NT28B16 (registri 0x20–0x2F) non è esposta.
+- I moduli non sono rilevabili automaticamente: indirizzo e connessione vanno inseriti a mano.
+
+## Risoluzione dei problemi
+
+| Sintomo | Cosa controllare |
+|---|---|
+| «Impossibile comunicare» | Porta seriale corretta (`ls /dev/serial/by-id`), velocità, indirizzo, fili A/B invertiti, alimentazione del modulo, resistenza di terminazione su linee lunghe. |
+| «Verifica il modello» / riparazione «rifiuta la lettura» | Il modello scelto non corrisponde al modulo, oppure un altro dispositivo usa lo stesso indirizzo. Usa **Riconfigura**. |
+| Valori a scatti o letture perse | Intervallo troppo basso con molti moduli sulla linea; un altro master sulla stessa linea. |
+| Sensore non disponibile | Sonda scollegata o guasta (`0x8000`), oppure valore fuori intervallo. |
+| Entità non visibili nel cloud | Prefisso di discovery diverso da quello dell'HA remoto, broker irraggiungibile (vedi log), entità disabilitata in locale. |
+
+Per segnalare un problema allega la diagnostica e il log con:
+
+```yaml
+logger:
+  logs:
+    custom_components.temperature_collector: debug
+    pymodbus: info
+```
+
+## Rimozione
+
+1. **Impostazioni → Dispositivi e servizi → Modbus Temperature Collector →** menu ⋮ della voce **→ Elimina.** Se il mirror MQTT è attivo, le entità vengono rimosse anche dall'Home Assistant remoto.
+2. Per disinstallare il codice: HACS → Modbus Temperature Collector → **Rimuovi**, poi riavvia Home Assistant.
+
+## Sviluppo
+
+```sh
+pip install -r requirements_test.txt
+python -m mypy custom_components
+python -m pytest --cov=custom_components/temperature_collector
+```
+
+`modbus_line.py` e `cloud_mqtt.py` sono copie di [ha-shared](https://github.com/GiuseppeP96/ha-shared): si modificano lì e si copiano con `sync.sh`. La CI verifica che le copie siano identiche.
