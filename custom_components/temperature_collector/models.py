@@ -37,8 +37,8 @@ MODELS: dict[str, CollectorModel] = {
             min_c=-55, max_c=125,
         ),
         CollectorModel(
-            "r4dcb08", "R4DCB08", 8, "NTC", function=3, first_register=0x0000,
-            min_c=-55, max_c=150,
+            "r4dcb08", "R4DCB08", 8, "DS18B20", function=3, first_register=0x0000,
+            min_c=-55, max_c=125,
         ),
         CollectorModel(
             "nt28b16", "NT28B16", 16, "NTC", function=3, first_register=0x0000,

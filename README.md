@@ -15,10 +15,12 @@ La conformità alla [Integration Quality Scale](https://contributors.home-assist
 |---|---|---|---|---|
 | N4DSC08 | 8 | DS18B20 | FC04, registri 0–7 | −55…125 °C |
 | AMDSG08 | 8 | DS18B20 | FC04, registri 0–7 | −55…125 °C |
-| R4DCB08 | 8 | NTC 10K | FC03, registri 0–7 | −55…150 °C |
-| NT28B16 | 16 | NTC 10K | FC03, registri 0–15 | −55…150 °C |
+| R4DCB08 | 8 | DS18B20 | FC03, registri 0–7 | −55…125 °C |
+| NT28B16 | 16 | NTC 10K, 20K o 100K | FC03, registri 0–15 | −55…150 °C |
 
-Per tutti i modelli il valore è un intero con segno a 16 bit in decimi di °C; `0x8000` indica sonda assente o in errore. Altri moduli con la stessa mappa di registri dovrebbero funzionare scegliendo il modello equivalente, ma non sono verificati. Non sono supportati i moduli PT100/termocoppia, che usano registri diversi.
+Per tutti i modelli il valore è un intero con segno a 16 bit in decimi di °C; `0x8000` indica sonda assente o in errore.
+
+L'NT28B16 esiste in versioni per sonde NTC da 10K, 20K e 100K. La conversione in temperatura avviene nel modulo, quindi l'integrazione è la stessa per tutte: basta che la versione del modulo corrisponda alle sonde collegate. Una sonda con un valore nominale diverso da quello del modulo dà temperature sbagliate senza alcun errore. Altri moduli con la stessa mappa di registri dovrebbero funzionare scegliendo il modello equivalente, ma non sono verificati. Non sono supportati i moduli PT100/termocoppia, che usano registri diversi.
 
 ## Casi d'uso
 
@@ -135,7 +137,7 @@ Da Opzioni → «Mirror MQTT» l'integrazione pubblica le proprie entità su un 
 
 - Sola lettura: correzione offset, indirizzo e velocità del modulo vanno impostati con altri strumenti.
 - La linea RS485 ammette un solo master: non usare in parallelo ESPHome, Node-RED o un BMS sulla stessa linea.
-- Gli intervalli NTC sono una scelta prudente, non un dato del datasheet. L'AMDSG08 non documenta il valore di errore: si assume `0x8000`.
+- L'intervallo NTC dell'NT28B16 è una scelta prudente, non un dato del datasheet. L'AMDSG08 non documenta il valore di errore: si assume `0x8000`.
 - La resistenza NTC dell'NT28B16 (registri 0x20–0x2F) non è esposta.
 - I moduli non sono rilevabili automaticamente: indirizzo e connessione vanno inseriti a mano.
 
