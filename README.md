@@ -38,3 +38,18 @@ Più moduli sulla stessa linea RS485 (o dietro lo stesso convertitore TCP) condi
 HACS → repository personalizzato → `https://github.com/GiuseppeP96/ha-temperature-collector` (categoria Integrazione), oppure copia `custom_components/temperature_collector` in `config/custom_components` e riavvia.
 
 Richiede Home Assistant 2026.12.0 o successivo e `pymodbus>=3.13.1`.
+
+## Mirror MQTT per un Home Assistant remoto (opzionale)
+
+Da Opzioni → «Mirror MQTT» l'integrazione può pubblicare le proprie entità su un broker MQTT con TLS e accettare i comandi dal broker. Serve a replicare le entità su un Home Assistant remoto (per esempio in cloud) senza VPN.
+
+- Usa un **client MQTT proprio**, non l'integrazione MQTT di Home Assistant. In locale non occorre configurare MQTT e non si creano entità MQTT duplicate.
+- L'Home Assistant remoto deve avere l'integrazione MQTT collegata allo stesso broker, con lo stesso prefisso di discovery (predefinito `homeassistant`). Le entità compaiono da sole.
+- Accesso con certificato client (file CA, certificato e chiave sul filesystem dell'host locale); utente e password sono facoltativi. Il form verifica che i file esistano e che il broker risponda.
+- Sono replicate le entità abilitate di tipo sensor, binary_sensor, climate, switch, number, select e button. Le entità disabilitate di default vanno prima abilitate in locale.
+- I comandi ricevuti eseguono il servizio Home Assistant sull'entità locale, con gli stessi controlli di un comando dall'interfaccia: se le scritture sono disabilitate nella configurazione, il comando viene rifiutato. Sono accettati solo comandi per entità di questa voce.
+- Disponibilità: un topic con last-will segna offline tutte le entità remote se l'integrazione o la rete cade. I comandi non sono retained, quindi un comando inviato mentre l'integrazione è offline non viene eseguito al ritorno.
+- Se si sostituisce un bridge Node-RED con questo mirror, va spento il bridge per le stesse entità, altrimenti nel cloud compaiono doppie.
+- Disattivando il mirror (o cambiando broker o prefisso, o eliminando la voce) i topic retained vengono cancellati dal broker e le entità spariscono dall'Home Assistant remoto. Se il broker non è raggiungibile in quel momento resta un avviso nel log e i topic restano sul broker.
+- Gli identificativi coincidono con quelli del vecchio bridge Node-RED (`unique_id` `ha_bridge_<entity_id>` e `default_entity_id` uguale all'entity_id locale): nel cloud le entità mantengono lo stesso entity_id. I comandi retained vengono ignorati.
+- I certificati e la password sono salvati nelle opzioni della voce. Copiarli in backup richiede attenzione.

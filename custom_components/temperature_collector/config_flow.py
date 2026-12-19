@@ -6,7 +6,7 @@ from typing import Any
 
 import probatio as vol
 from homeassistant import config_entries
-from homeassistant.config_entries import ConfigEntry, ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
@@ -18,7 +18,8 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
-from .bus import BusError, BusResponseError, ModbusBus, bus_key
+from .bus import BusError, BusResponseError, ModbusBus
+from .cloud_mqtt import MqttOptionsFlow
 from .const import (
     BAUDRATES,
     CONF_BAUDRATE,
@@ -35,6 +36,7 @@ from .const import (
     TRANSPORTS,
 )
 from .coordinator import async_read_temperatures
+from .modbus_line import line_key
 from .models import MODELS, model_label
 
 
@@ -76,15 +78,14 @@ def _connection_schema(transport: str, defaults: Mapping[str, Any]) -> vol.Schem
 
 
 def _unique_id(data: Mapping[str, Any]) -> str:
-    transport, address, extra = bus_key(data)
-    # For serial lines the key carries the baud rate, which is not part of the identity.
+    transport, address, extra = line_key(data)
     target = address if transport == TRANSPORT_SERIAL else f"{address}:{extra}"
     return f"{transport}:{target}:{data[CONF_SLAVE]}"
 
 
 async def async_test_connection(data: Mapping[str, Any]) -> str | None:
     """Read the temperatures once; return None on success or an error key."""
-    bus = ModbusBus(data)
+    bus = ModbusBus.standalone(data)
     try:
         await async_read_temperatures(bus, int(data[CONF_SLAVE]), MODELS[data[CONF_MODEL]])
     except BusResponseError:
@@ -96,16 +97,18 @@ async def async_test_connection(data: Mapping[str, Any]) -> str | None:
     return None
 
 
-class CollectorOptionsFlow(OptionsFlowWithReload):
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+class CollectorOptionsFlow(MqttOptionsFlow):
+    async def async_step_polling(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(data={OPT_INTERVAL: int(user_input[OPT_INTERVAL])})
+            return self.async_create_entry(
+                data={**self.config_entry.options, OPT_INTERVAL: int(user_input[OPT_INTERVAL])}
+            )
         schema = vol.Schema({
             vol.Required(
                 OPT_INTERVAL, default=self.config_entry.options.get(OPT_INTERVAL, DEFAULT_INTERVAL)
             ): vol.All(vol.Coerce(int), vol.Range(min=5, max=3600)),
         })
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="polling", data_schema=schema)
 
 
 class CollectorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
