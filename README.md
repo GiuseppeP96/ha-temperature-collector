@@ -116,13 +116,14 @@ Da Opzioni → «Mirror MQTT» l'integrazione pubblica le proprie entità su un 
 | Abilita il mirror MQTT | Attiva o disattiva la replica. |
 | Host, porta del broker | Porta predefinita 8883 (TLS). |
 | File CA, certificato e chiave client | Percorsi sull'host locale, per esempio `/config/certs/ca.crt`. CA vuota = certificati di sistema. Certificato e chiave vanno indicati insieme. |
+| Verifica il certificato del broker | Attiva di default. Disattivala solo se il certificato del broker non è firmato dalla CA o non è emesso per il suo nome host (equivale a `reject_unauthorized: false` di Zigbee2MQTT): la connessione resta cifrata e il client si autentica con il suo certificato, ma un server che si spaccia per il broker non verrebbe riconosciuto. |
 | Utente, password | Facoltativi. |
 | Prefisso dei topic | Base dei topic di stato e comando (predefinito `ha_bridge`). |
 | Prefisso di discovery | Quello dell'Home Assistant remoto (predefinito `homeassistant`). |
 
 - Usa un **client MQTT proprio** (aiomqtt, asyncio), non l'integrazione MQTT di Home Assistant. In locale non occorre configurare MQTT e non si creano entità MQTT duplicate.
 - L'Home Assistant remoto deve avere l'integrazione MQTT collegata allo stesso broker, con lo stesso prefisso di discovery. Le entità compaiono da sole.
-- Il form verifica che i file esistano, che i certificati siano validi e che il broker accetti l'accesso.
+- Il form verifica che i file esistano, che i certificati siano validi e che il broker accetti l'accesso. In caso di errore la causa esatta (per esempio `CERTIFICATE_VERIFY_FAILED`) è scritta nel log di Home Assistant.
 - Sono replicate le entità abilitate di tipo sensor, binary_sensor, climate, switch, number, select e button della voce.
 - I comandi ricevuti eseguono il servizio Home Assistant sull'entità locale, con gli stessi controlli di un comando dall'interfaccia. Sono accettati solo comandi per entità di questa voce; i comandi retained vengono ignorati.
 - Disponibilità: un topic con last-will segna offline tutte le entità remote se l'integrazione o la rete cade. Dopo una riconnessione tutte le entità vengono ripubblicate.

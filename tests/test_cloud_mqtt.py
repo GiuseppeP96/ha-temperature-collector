@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import ssl
 from typing import Any
 
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -243,3 +244,12 @@ def test_settings_from_options() -> None:
     assert cloud_mqtt.settings_from_options({"mqtt_enabled": True}) is None
     settings = cloud_mqtt.settings_from_options({**MQTT_OPTIONS, "mqtt_prefix": "", "mqtt_port": "1883"})
     assert settings is not None and settings.prefix == "ha_bridge" and settings.port == 1883
+
+
+def test_ssl_context_verification_switch() -> None:
+    strict = cloud_mqtt._build_ssl_context(cloud_mqtt.MqttSettings(host="b"))
+    assert strict.check_hostname and strict.verify_mode == ssl.CERT_REQUIRED
+    relaxed = cloud_mqtt._build_ssl_context(cloud_mqtt.MqttSettings(host="b", verify=False))
+    assert not relaxed.check_hostname and relaxed.verify_mode == ssl.CERT_NONE
+    settings = cloud_mqtt.settings_from_options({**MQTT_OPTIONS, "mqtt_verify_server": False})
+    assert settings is not None and settings.verify is False
