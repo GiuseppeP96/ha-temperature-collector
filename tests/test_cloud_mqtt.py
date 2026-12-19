@@ -257,3 +257,36 @@ def test_ssl_context_verification_switch() -> None:
     assert not relaxed.check_hostname and relaxed.verify_mode == ssl.CERT_NONE
     settings = cloud_mqtt.settings_from_options({**MQTT_OPTIONS, "mqtt_verify_server": False})
     assert settings is not None and settings.verify is False
+
+
+async def test_names_propagate_live(hass: HomeAssistant, modbus: FakeModbus, broker: Broker) -> None:
+    entry = await _setup(hass)
+    registry = er.async_get(hass)
+    entity_id = "sensor.coll_temperature_channel_1"
+    registry.async_update_entity(entity_id, name="Mandata UTA")
+    await settle(hass)
+    assert _config(broker, entity_id)["name"] == "Mandata UTA"
+
+    devices = dr.async_get(hass)
+    device = devices.async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
+    devices.async_update_device(device.id, name_by_user="Collector UTA ovest")
+    await settle(hass)
+    assert _config(broker, entity_id)["device"]["name"] == "Collector UTA ovest"
+    assert _config(broker, "sensor.coll_temperature_channel_2")["device"]["name"] == "Collector UTA ovest"
+
+
+async def test_changes_while_stopped_are_cleaned_at_start(hass: HomeAssistant, modbus: FakeModbus, broker: Broker) -> None:
+    entry = await _setup(hass)
+    registry = er.async_get(hass)
+    reg = registry.async_get("sensor.coll_temperature_channel_4")
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    registry.async_update_entity(reg.entity_id, disabled_by=er.RegistryEntryDisabler.USER)
+    registry.async_update_entity("sensor.coll_temperature_channel_2", new_entity_id="sensor.ripresa")
+    assert broker.config("channel_4") and broker.config("channel_2")
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await settle(hass)
+    assert not broker.config("channel_4")
+    assert f"{_base(entry)}/{reg.id}/state" not in broker.retained
+    assert not broker.config("channel_2") and broker.config("sensor_ripresa")
+    assert len(broker.config("/sensor/")) == 3
