@@ -7,7 +7,7 @@ Integrazione per i moduli di acquisizione temperatura **Modbus RTU** su RS485 (e
 
 La conformità alla [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/rules/) di Home Assistant fino al livello **Platinum** è documentata regola per regola in [`quality_scale.yaml`](custom_components/temperature_collector/quality_scale.yaml).
 
-**Non ancora collaudata su hardware reale.** Gli indirizzi dei registri provengono dai datasheet dei moduli: alla prima installazione confronta i valori con un termometro di riferimento.
+**Collaudata sul campo** su un impianto reale. La mappa dei registri dei modelli elencati proviene dai datasheet dei moduli: alla prima installazione di un modello conviene comunque confrontare i valori con un termometro di riferimento.
 
 ## Dispositivi supportati
 
