@@ -209,3 +209,79 @@ def test_apply_timeout() -> None:
     apply_timeout(client, 3.0)
     assert client.ctx.comm_params.timeout_connect == 3.0
     apply_timeout(object(), 3.0)  # clients without those attributes are left alone
+
+
+def _resistance(celsius: float, r25: float, beta: float) -> int:
+    """Register value (0.01 kΩ) of an NTC probe at `celsius`."""
+    import math
+    return round(r25 * math.exp(beta * (1 / (celsius + 273.15) - 1 / 298.15)) * 100)
+
+
+def test_resistance_and_beta_conversion() -> None:
+    from custom_components.temperature_collector.models import Probe, beta_temperature, decode_resistance
+    model = MODELS["nt28b16"]
+    probe = Probe(20.0, 4230.0)
+    assert decode_resistance(0) is None and decode_resistance(0xFFFF) is None
+    assert decode_resistance(2548) == 25.48
+    with pytest.raises(ValueError):
+        decode_resistance(-1)
+    for celsius in (-10, 0, 20, 25, 60):
+        resistance = decode_resistance(_resistance(celsius, 20, 4230))
+        assert resistance is not None
+        assert abs(beta_temperature(resistance, probe, model) - celsius) < 0.05
+    assert beta_temperature(0.01, probe, model) is None  # far above 150 °C
+
+
+def test_low_pass_filter() -> None:
+    from custom_components.temperature_collector.coordinator import LowPass
+    off = LowPass(0)
+    assert off.apply({1: 20.0}, 0) == {1: 20.0}
+    ema = LowPass(30)
+    assert ema.apply({1: 20.0, 2: None}, 0) == {1: 20.0, 2: None}  # seeded by the first reading
+    smoothed = ema.apply({1: 21.0, 2: 5.0}, 30)[1]
+    assert smoothed is not None and abs(smoothed - (20 + 1 - 0.36788)) < 0.01  # 63 % of the step
+    assert ema.apply({1: None, 2: 6.0}, 60)[1] is None  # a missing value resets the channel
+    assert ema.apply({1: 30.0, 2: 6.0}, 90)[1] == 30.0
+
+
+async def test_ntc_channels_converted_from_resistance(hass: HomeAssistant, hass_client, modbus: FakeModbus) -> None:
+    probes = {
+        "1": {"source": "beta", "r25": 20.0, "beta": 4230.0},
+        "2": {"source": "beta", "r25": 20.0, "beta": 4230.0},
+        "3": {"source": "beta", "r25": 20.0, "beta": 4230.0},
+        "4": {"source": "board", "r25": 10.0, "beta": 3950.0},
+    }
+    entry = make_entry(hass, model="nt28b16", options={"probes": probes, "filter_time_constant": 60})
+    modbus.memory[0x20] = _resistance(20.0, 20, 4230)  # ch1: the board says 21.9
+    modbus.memory[0x21] = 0  # ch2: shorted probe
+    modbus.memory[0x22] = 2000  # ch3: the board reports no probe, it stays without one
+    await hass.config_entries.async_setup(entry.entry_id)
+    coordinator = entry.runtime_data
+    assert abs(coordinator.data[1] - 20.0) < 0.05
+    assert coordinator.data[2] is None and coordinator.data[3] is None
+    assert coordinator.data[4] == 0.0  # board reading kept
+    assert ("holding", 0x20, 16, 3) in modbus.calls
+    modbus.memory[0x20] = _resistance(22.0, 20, 4230)
+    with patch("custom_components.temperature_collector.coordinator.monotonic",
+               return_value=coordinator.filter._state[1][1] + 30):
+        await coordinator.async_refresh()
+    assert 20.0 < coordinator.data[1] < 22.0  # smoothed
+    assert abs(coordinator.unfiltered[1] - 22.0) < 0.05
+    diag = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+    assert diag["converted_channels"]["1"]["r25_kohm"] == 20.0
+    assert diag["filter_time_constant"] == 60
+
+
+async def test_resistance_read_failure_fails_the_reading(hass: HomeAssistant, modbus: FakeModbus) -> None:
+    entry = make_entry(hass, model="nt28b16", options={"probes": {"1": {"source": "beta", "r25": 20, "beta": 4230}}})
+    await hass.config_entries.async_setup(entry.entry_id)
+    modbus.refuse_offsets = True  # every register outside the temperature block is refused
+    await entry.runtime_data.async_refresh()
+    assert not entry.runtime_data.last_update_success
+
+
+def test_probes_ignored_on_boards_without_resistance() -> None:
+    from custom_components.temperature_collector.coordinator import probes_from_options
+    options = {"probes": {"1": {"source": "beta", "r25": 20, "beta": 4230}, "99": {"source": "beta", "r25": 1, "beta": 1}}}
+    assert probes_from_options(options, MODELS["n4dsc08"]) == {}
+    assert list(probes_from_options(options, MODELS["nt28b16"])) == [1]

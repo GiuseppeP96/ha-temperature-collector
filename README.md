@@ -20,7 +20,7 @@ La conformità alla [Integration Quality Scale](https://contributors.home-assist
 
 Per tutti i modelli il valore è un intero con segno a 16 bit in decimi di °C; `0x8000` indica sonda assente o in errore.
 
-L'NT28B16 esiste in versioni per sonde NTC da 10K, 20K e 100K. La conversione in temperatura avviene nel modulo, quindi l'integrazione è la stessa per tutte: basta che la versione del modulo corrisponda alle sonde collegate. Una sonda con un valore nominale diverso da quello del modulo dà temperature sbagliate senza alcun errore. Altri moduli con la stessa mappa di registri dovrebbero funzionare scegliendo il modello equivalente, ma non sono verificati. Non sono supportati i moduli PT100/termocoppia, che usano registri diversi.
+L'NT28B16 esiste in versioni per sonde NTC da 10K, 20K e 100K. Di base la conversione in temperatura avviene nel modulo: basta che la versione del modulo corrisponda alle sonde collegate. Una sonda con un valore nominale o un Beta diverso da quello del modulo dà temperature sbagliate senza alcun errore; in quel caso il canale si può leggere dalla resistenza con il Beta della sonda (Opzioni → Sonde NTC). Altri moduli con la stessa mappa di registri dovrebbero funzionare scegliendo il modello equivalente, ma non sono verificati. Non sono supportati i moduli PT100/termocoppia, che usano registri diversi.
 
 ## Casi d'uso
 
@@ -59,7 +59,14 @@ Prima di creare la voce l'integrazione legge tutti i canali: se il modulo non ri
 
 **Impostazioni → Dispositivi e servizi → Modbus Temperature Collector → Configura:**
 
-- **Polling**: intervallo di aggiornamento, 5–3600 s (predefinito 30 s).
+- **Polling**:
+  - intervallo di aggiornamento, 5–3600 s (predefinito 30 s);
+  - **costante di tempo del filtro**, 0–3600 s (predefinito 0 = disattivato): filtro passa-basso (media mobile esponenziale) su tutti i canali, utile contro oscillazioni continue di qualche decimo. Il peso di ogni lettura dipende dal tempo realmente trascorso, quindi l'effetto non cambia con l'intervallo. Dopo una costante di tempo il sensore ha raggiunto circa il 63% di una variazione a gradino, dopo tre circa il 95%: con intervallo 30 s, un valore di 60–120 s smussa le oscillazioni senza ritardare troppo. Il filtro riparte dalla prima lettura dopo un riavvio e, per un canale, dopo ogni lettura mancante.
+- **Sonde NTC** (solo NT28B16): per ogni canale, da dove arriva la temperatura:
+  - **Scheda**: il registro temperatura, calcolato dal modulo con la sua curva (per esempio 20K B3950);
+  - **Resistenza + Beta**: il registro resistenza (0x20–0x2F, 0,01 kΩ) convertito con R25 e Beta 25/85 della sonda, con l'equazione Beta 1/T = 1/T₂₅ + ln(R/R25)/B. Serve quando la sonda non ha la curva su cui è tarato il modulo: per esempio una 20K B4230 su un modulo 20K B3950 sbaglia di circa −1,6 °C a 0 °C e +2,8 °C a 60 °C.
+
+  Un canale che il modulo riporta senza sonda resta senza sonda. Una resistenza 0 (cortocircuito) o 0xFFFF (circuito aperto) rende il sensore non disponibile. La **correzione del modulo non si applica** ai canali convertiti, perché agisce solo sul registro temperatura.
 - **Mirror MQTT**: vedi la sezione dedicata.
 
 **Riconfigura** (menu ⋮ della voce) permette di cambiare nome, modello, indirizzo e connessione senza eliminare la voce; la nuova configurazione viene provata prima di essere salvata.
@@ -151,7 +158,8 @@ Da Opzioni → «Mirror MQTT» l'integrazione pubblica le proprie entità su un 
 - La correzione è un valore in °C: con Home Assistant configurato in °F viene comunque mostrata e scritta in °C.
 - La linea RS485 ammette un solo master: non usare in parallelo ESPHome, Node-RED o un BMS sulla stessa linea.
 - L'intervallo NTC dell'NT28B16 è una scelta prudente, non un dato del datasheet. L'AMDSG08 non documenta il valore di errore: si assume `0x8000`.
-- La resistenza NTC dell'NT28B16 (registri 0x20–0x2F) non è esposta.
+- La resistenza NTC dell'NT28B16 (registri 0x20–0x2F) si usa solo per la conversione Beta: non è un sensore, ma compare nella diagnostica. Il registro arriva al massimo a 655,35 kΩ: con sonde 100K sotto i −15 °C circa il valore satura.
+- L'equazione Beta con B25/85 è esatta a 25 e 85 °C; lontano da quell'intervallo (sotto 0 °C) l'errore può arrivare a qualche decimo di grado rispetto alla tabella R/T del costruttore.
 - I moduli non sono rilevabili automaticamente: indirizzo e connessione vanno inseriti a mano.
 
 ## Risoluzione dei problemi

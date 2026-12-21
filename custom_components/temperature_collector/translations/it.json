@@ -75,16 +75,233 @@
         "title": "Opzioni",
         "menu_options": {
           "polling": "Polling",
+          "probes": "Sonde NTC (lettura e Beta)",
           "mqtt": "Mirror MQTT per un Home Assistant remoto"
         }
       },
       "polling": {
         "title": "Polling",
         "data": {
-          "interval": "Intervallo di aggiornamento (secondi)"
+          "interval": "Intervallo di aggiornamento (secondi)",
+          "filter_time_constant": "Costante di tempo del filtro (secondi)"
         },
         "data_description": {
-          "interval": "Secondi tra due letture. Tutti i canali vengono letti con una sola richiesta."
+          "interval": "Secondi tra due letture. Tutti i canali vengono letti con una sola richiesta.",
+          "filter_time_constant": "Filtro passa-basso (media mobile esponenziale) applicato a tutti i canali. 0 = disattivato. Con un valore pari a una o poche volte l'intervallo di lettura le oscillazioni brevi vengono smussate; più è alto, più il sensore segue lentamente le variazioni reali (dopo una costante di tempo raggiunge circa il 63% di un gradino)."
+        }
+      },
+      "probes": {
+        "title": "Sonde NTC",
+        "description": "Per ogni canale scegli da dove arriva la temperatura. «Scheda» usa la temperatura calcolata dal collettore, tarato sulla propria curva NTC (per esempio 10K o 20K B3950). «Resistenza + Beta» legge la resistenza della sonda e la converte con R25 e Beta della sonda che usi (Beta 25/85 dal suo datasheet). L'offset della scheda non si applica ai canali convertiti.",
+        "sections": {
+          "channel_1": {
+            "name": "Canale 1",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_2": {
+            "name": "Canale 2",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_3": {
+            "name": "Canale 3",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_4": {
+            "name": "Canale 4",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_5": {
+            "name": "Canale 5",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_6": {
+            "name": "Canale 6",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_7": {
+            "name": "Canale 7",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_8": {
+            "name": "Canale 8",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_9": {
+            "name": "Canale 9",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_10": {
+            "name": "Canale 10",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_11": {
+            "name": "Canale 11",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_12": {
+            "name": "Canale 12",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_13": {
+            "name": "Canale 13",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_14": {
+            "name": "Canale 14",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_15": {
+            "name": "Canale 15",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          },
+          "channel_16": {
+            "name": "Canale 16",
+            "data": {
+              "source": "Lettura",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Scheda = registro temperatura; Resistenza + Beta = conversione con i valori qui sotto.",
+              "r25": "Resistenza nominale della sonda a 25 °C (10, 20, 100 kΩ…). Usata solo con Resistenza + Beta.",
+              "beta": "Beta della sonda, per esempio 3950 o 4230. Usato solo con Resistenza + Beta."
+            }
+          }
         }
       },
       "mqtt": {
@@ -146,6 +363,14 @@
     "read_refused": {
       "title": "{name} rifiuta la lettura",
       "description": "Il dispositivo all'indirizzo Modbus {slave} risponde ma rifiuta i registri del modello {model}. Un altro dispositivo potrebbe usare lo stesso indirizzo, oppure il modello scelto è errato: apri l'integrazione, scegli Riconfigura e verifica modello e indirizzo."
+    }
+  },
+  "selector": {
+    "source": {
+      "options": {
+        "board": "Scheda (registro temperatura)",
+        "beta": "Resistenza + Beta della sonda"
+      }
     }
   }
 }

@@ -75,16 +75,233 @@
         "title": "Options",
         "menu_options": {
           "polling": "Polling",
+          "probes": "NTC probes (reading and Beta)",
           "mqtt": "MQTT mirror for a remote Home Assistant"
         }
       },
       "polling": {
         "title": "Polling",
         "data": {
-          "interval": "Update interval (seconds)"
+          "interval": "Update interval (seconds)",
+          "filter_time_constant": "Filter time constant (seconds)"
         },
         "data_description": {
-          "interval": "Seconds between two readings. All channels are read with a single request."
+          "interval": "Seconds between two readings. All channels are read with a single request.",
+          "filter_time_constant": "Low-pass filter (exponential moving average) applied to every channel. 0 = off. With a value like the polling interval or a few times it, short oscillations are smoothed; the larger the value, the slower the sensor follows real changes (after one time constant about 63% of a step is reached)."
+        }
+      },
+      "probes": {
+        "title": "NTC probes",
+        "description": "For each channel choose where the temperature comes from. \"Board\" uses the temperature computed by the collector, which is calibrated for its own NTC curve (for example 10K or 20K B3950). \"Resistance + Beta\" reads the probe resistance and converts it with the R25 and Beta of the probe you use (Beta 25/85 from its datasheet). The board offset does not apply to converted channels.",
+        "sections": {
+          "channel_1": {
+            "name": "Channel 1",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_2": {
+            "name": "Channel 2",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_3": {
+            "name": "Channel 3",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_4": {
+            "name": "Channel 4",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_5": {
+            "name": "Channel 5",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_6": {
+            "name": "Channel 6",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_7": {
+            "name": "Channel 7",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_8": {
+            "name": "Channel 8",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_9": {
+            "name": "Channel 9",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_10": {
+            "name": "Channel 10",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_11": {
+            "name": "Channel 11",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_12": {
+            "name": "Channel 12",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_13": {
+            "name": "Channel 13",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_14": {
+            "name": "Channel 14",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_15": {
+            "name": "Channel 15",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          },
+          "channel_16": {
+            "name": "Channel 16",
+            "data": {
+              "source": "Reading",
+              "r25": "R25 (kΩ)",
+              "beta": "Beta 25/85 (K)"
+            },
+            "data_description": {
+              "source": "Board = temperature register; Resistance + Beta = conversion with the values below.",
+              "r25": "Nominal resistance of the probe at 25 °C (10, 20, 100 kΩ…). Used only with Resistance + Beta.",
+              "beta": "Beta of the probe, for example 3950 or 4230. Used only with Resistance + Beta."
+            }
+          }
         }
       },
       "mqtt": {
@@ -146,6 +363,14 @@
     "read_refused": {
       "title": "{name} refuses the reading",
       "description": "The device at Modbus address {slave} answers but refuses the {model} registers. Another device may use the same address, or the selected model may be wrong: open the integration, choose Reconfigure and check model and address."
+    }
+  },
+  "selector": {
+    "source": {
+      "options": {
+        "board": "Board (temperature register)",
+        "beta": "Resistance + Beta of the probe"
+      }
     }
   }
 }

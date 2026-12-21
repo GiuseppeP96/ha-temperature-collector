@@ -98,8 +98,37 @@ async def test_polling_option_keeps_mqtt_settings(hass: HomeAssistant, modbus: F
     done = await hass.config_entries.options.async_configure(result["flow_id"], {"interval": 15})
     assert done["type"] is FlowResultType.CREATE_ENTRY
     await settle(hass)
-    assert entry.options == {**MQTT_OPTIONS, "interval": 15}
+    assert entry.options == {**MQTT_OPTIONS, "interval": 15, "filter_time_constant": 0}
     assert entry.runtime_data.update_interval.total_seconds() == 15
+    result = await _options(hass, entry, "polling")
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {"interval": 15, "filter_time_constant": 90}
+    )
+    await settle(hass)
+    assert entry.runtime_data.filter.time_constant == 90
+
+
+async def test_probes_step_only_for_ntc_boards(hass: HomeAssistant, modbus: FakeModbus) -> None:
+    ds18b20 = make_entry(hass)
+    await hass.config_entries.async_setup(ds18b20.entry_id)
+    menu = await hass.config_entries.options.async_init(ds18b20.entry_id)
+    assert menu["menu_options"] == ["polling", "mqtt"]
+
+    ntc = make_entry(hass, slave=5, model="nt28b16")
+    await hass.config_entries.async_setup(ntc.entry_id)
+    form = await _options(hass, ntc, "probes")
+    assert form["type"] is FlowResultType.FORM and form["step_id"] == "probes"
+    sections = {f"channel_{n}": {"source": "board", "r25": 10, "beta": 3950} for n in range(1, 17)}
+    sections["channel_1"] = {"source": "beta", "r25": 20, "beta": 4230}
+    done = await hass.config_entries.options.async_configure(form["flow_id"], sections)
+    assert done["type"] is FlowResultType.CREATE_ENTRY
+    await settle(hass)
+    assert ntc.options["probes"]["1"] == {"source": "beta", "r25": 20.0, "beta": 4230.0}
+    assert ntc.options["probes"]["2"]["source"] == "board"
+    assert list(ntc.runtime_data.probes) == [1]
+    # Stored values come back as defaults.
+    again = await _options(hass, ntc, "probes")
+    assert again["step_id"] == "probes"
 
 
 async def test_mqtt_option_errors(hass: HomeAssistant, modbus: FakeModbus, broker: Broker, tmp_path: Any) -> None:

@@ -2,10 +2,13 @@
 
 All models answer with one signed 16-bit register per channel, in tenths of a
 degree Celsius. The value 0x8000 means "no sensor connected or sensor error".
+NTC boards also report each probe's resistance, so a probe with a Beta other
+than the one the board is calibrated for can be converted here.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 NO_SENSOR = 0x8000
 
@@ -25,6 +28,8 @@ class CollectorModel:
     # First offset (correction) register: read with FC03, written with FC06, signed tenths.
     offset_register: int
     manufacturer: str | None = None
+    # NTC boards also report the resistance of each probe (FC03, unsigned, 0.01 kΩ).
+    resistance_register: int | None = None
 
 
 MODELS: dict[str, CollectorModel] = {
@@ -44,7 +49,7 @@ MODELS: dict[str, CollectorModel] = {
         ),
         CollectorModel(
             "nt28b16", "NT28B16", 16, "NTC", function=3, first_register=0x0000,
-            min_c=-55, max_c=150, offset_register=0x0040,
+            min_c=-55, max_c=150, offset_register=0x0040, resistance_register=0x0020,
         ),
     )
 }
@@ -61,6 +66,33 @@ def decode_temperature(raw: int, model: CollectorModel) -> float | None:
     if raw == NO_SENSOR:
         return None
     value = (raw - 0x10000 if raw > 0x7FFF else raw) / 10
+    return value if model.min_c <= value <= model.max_c else None
+
+
+SOURCE_BOARD = "board"  # temperature computed by the board (its own NTC curve)
+SOURCE_BETA = "beta"  # resistance converted here with the Beta of the probe
+T25_KELVIN = 298.15
+
+
+@dataclass(frozen=True)
+class Probe:
+    """NTC probe read through its resistance: nominal resistance at 25 °C and Beta."""
+
+    r25_kohm: float
+    beta: float
+
+
+def decode_resistance(raw: int) -> float | None:
+    """kΩ, or None for a short (0) or an open circuit (0xFFFF)."""
+    if not 0 <= raw <= 0xFFFF:
+        raise ValueError("Register value out of range")
+    return None if raw in (0, 0xFFFF) else raw / 100
+
+
+def beta_temperature(r_kohm: float, probe: Probe, model: CollectorModel) -> float | None:
+    """°C from the Beta equation 1/T = 1/T25 + ln(R/R25)/B, or None when implausible."""
+    kelvin = 1 / (1 / T25_KELVIN + math.log(r_kohm / probe.r25_kohm) / probe.beta)
+    value = round(kelvin - 273.15, 2)
     return value if model.min_c <= value <= model.max_c else None
 
 

@@ -26,4 +26,10 @@ async def async_get_config_entry_diagnostics(
         "consecutive_failures": coordinator.failures,
         "temperatures": {str(ch): value for ch, value in coordinator.data.items()},
         "offsets": {str(ch): value for ch, value in coordinator.offsets.items()},
+        "filter_time_constant": coordinator.filter.time_constant,
+        "unfiltered": {str(ch): value for ch, value in coordinator.unfiltered.items()},
+        "converted_channels": {
+            str(ch): {"r25_kohm": p.r25_kohm, "beta": p.beta, "resistance_kohm": coordinator.resistances.get(ch)}
+            for ch, p in coordinator.probes.items()
+        },
     }

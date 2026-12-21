@@ -1,8 +1,12 @@
 """Coordinator: one read of all channels per cycle, repair issue when the collector stays silent."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import timedelta
 import logging
+import math
+from time import monotonic
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -20,9 +24,24 @@ from .const import (
     ISSUE_NOT_RESPONDING,
     ISSUE_REFUSED,
     OFFSET_REFRESH_EVERY,
+    OPT_FILTER,
     OPT_INTERVAL,
+    OPT_PROBES,
+    PROBE_BETA,
+    PROBE_R25,
+    PROBE_SOURCE,
 )
-from .models import MODELS, CollectorModel, decode_offset, decode_temperature, encode_offset
+from .models import (
+    MODELS,
+    SOURCE_BETA,
+    CollectorModel,
+    Probe,
+    beta_temperature,
+    decode_offset,
+    decode_resistance,
+    decode_temperature,
+    encode_offset,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +59,48 @@ async def async_read_temperatures(
         channel: decode_temperature(raw, model)
         for channel, raw in enumerate(registers, start=1)
     }
+
+
+def probes_from_options(options: Mapping[str, Any], model: CollectorModel) -> dict[int, Probe]:
+    """Channels read through their resistance, with the probe of each."""
+    if model.resistance_register is None:
+        return {}
+    probes: dict[int, Probe] = {}
+    for key, conf in (options.get(OPT_PROBES) or {}).items():
+        channel = int(key)
+        if 1 <= channel <= model.channels and conf.get(PROBE_SOURCE) == SOURCE_BETA:
+            probes[channel] = Probe(float(conf[PROBE_R25]), float(conf[PROBE_BETA]))
+    return probes
+
+
+class LowPass:
+    """First-order low-pass (EMA) per channel, with a time constant in seconds.
+
+    The weight of a new reading comes from the time really elapsed, so the
+    smoothing does not depend on the polling interval or on missed readings.
+    A channel without a value starts again from its next reading.
+    """
+
+    def __init__(self, time_constant: float) -> None:
+        self.time_constant = time_constant
+        self._state: dict[int, tuple[float, float]] = {}  # channel -> (value, monotonic time)
+
+    def apply(self, data: dict[int, float | None], now: float) -> dict[int, float | None]:
+        if self.time_constant <= 0:
+            return data
+        out: dict[int, float | None] = {}
+        for channel, value in data.items():
+            previous = self._state.get(channel)
+            if value is None:
+                self._state.pop(channel, None)
+                out[channel] = None
+                continue
+            if previous is not None:
+                alpha = 1 - math.exp(-max(now - previous[1], 0) / self.time_constant)
+                value = previous[0] + alpha * (value - previous[0])
+            self._state[channel] = (value, now)
+            out[channel] = round(value, 2)
+        return out
 
 
 class CollectorCoordinator(DataUpdateCoordinator[dict[int, float | None]]):
@@ -61,6 +122,11 @@ class CollectorCoordinator(DataUpdateCoordinator[dict[int, float | None]]):
         # Channel -> offset in °C; empty when the collector refuses the offset registers.
         self.offsets: dict[int, float] = {}
         self._cycle = 0
+        self.probes = probes_from_options(entry.options, self.model)
+        self.filter = LowPass(float(entry.options.get(OPT_FILTER, 0)))
+        # Last readings before the filter, and the resistances (kΩ) of converted channels.
+        self.unfiltered: dict[int, float | None] = {}
+        self.resistances: dict[int, float | None] = {}
 
     def _issue_id(self, kind: str) -> str:
         return f"{kind}_{self.config_entry.entry_id}"
@@ -85,6 +151,8 @@ class CollectorCoordinator(DataUpdateCoordinator[dict[int, float | None]]):
     async def _async_update_data(self) -> dict[int, float | None]:
         try:
             data = await async_read_temperatures(self.bus, self.slave, self.model)
+            if self.probes:
+                await self._async_convert_resistances(data)
         except BusError as err:
             self.failures += 1
             if self.failures >= FAILURES_BEFORE_ISSUE:
@@ -101,7 +169,27 @@ class CollectorCoordinator(DataUpdateCoordinator[dict[int, float | None]]):
         if self._cycle % OFFSET_REFRESH_EVERY == 0:
             await self._async_read_offsets()
         self._cycle += 1
-        return data
+        self.unfiltered = data
+        return self.filter.apply(data, monotonic())
+
+    async def _async_convert_resistances(self, data: dict[int, float | None]) -> None:
+        """Replace the board's temperature of converted channels with the Beta conversion.
+
+        A channel the board reports without a probe stays without a probe. The
+        board's temperature correction does not apply to the resistance.
+        """
+        assert self.model.resistance_register is not None
+        registers = await self.bus.read_registers(
+            self.slave, 3, self.model.resistance_register, self.model.channels
+        )
+        self.resistances = {}
+        for channel, probe in self.probes.items():
+            resistance = decode_resistance(registers[channel - 1])
+            self.resistances[channel] = resistance
+            if data.get(channel) is not None:
+                data[channel] = (
+                    None if resistance is None else beta_temperature(resistance, probe, self.model)
+                )
 
     async def _async_read_offsets(self) -> None:
         """Offsets are configuration: a failure leaves them unavailable, not the temperatures."""

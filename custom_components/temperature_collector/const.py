@@ -20,6 +20,18 @@ DEFAULT_PORT = 502
 OPT_INTERVAL = "interval"
 DEFAULT_INTERVAL = 30
 
+# Low-pass (EMA) time constant in seconds applied to every channel; 0 = off.
+OPT_FILTER = "filter_time_constant"
+FILTER_MAX = 3600
+
+# How each NTC channel is read: {"1": {"source": "beta", "r25": 20.0, "beta": 4230.0}, ...}
+OPT_PROBES = "probes"
+PROBE_SOURCE = "source"
+PROBE_R25 = "r25"
+PROBE_BETA = "beta"
+DEFAULT_R25 = 10.0
+DEFAULT_BETA = 3950.0
+
 # Consecutive failed reads before a repair issue is raised.
 FAILURES_BEFORE_ISSUE = 5
 ISSUE_NOT_RESPONDING = "not_responding"

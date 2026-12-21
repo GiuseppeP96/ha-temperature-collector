@@ -9,6 +9,7 @@ from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -28,16 +29,24 @@ from .const import (
     CONF_SLAVE,
     CONF_TRANSPORT,
     DEFAULT_BAUDRATE,
+    DEFAULT_BETA,
     DEFAULT_INTERVAL,
     DEFAULT_PORT,
+    DEFAULT_R25,
     DOMAIN,
+    FILTER_MAX,
+    OPT_FILTER,
     OPT_INTERVAL,
+    OPT_PROBES,
+    PROBE_BETA,
+    PROBE_R25,
+    PROBE_SOURCE,
     TRANSPORT_SERIAL,
     TRANSPORTS,
 )
 from .coordinator import async_read_temperatures
 from .modbus_line import line_key
-from .models import MODELS, model_label
+from .models import MODELS, SOURCE_BETA, SOURCE_BOARD, CollectorModel, model_label
 
 
 def _select(options: list[SelectOptionDict]) -> SelectSelector:
@@ -97,18 +106,77 @@ async def async_test_connection(data: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _probes_schema(model: CollectorModel, stored: Mapping[str, Any]) -> vol.Schema:
+    """One section per channel: where the temperature comes from, and the probe."""
+    fields: dict[Any, Any] = {}
+    for channel in range(1, model.channels + 1):
+        conf = stored.get(str(channel), {})
+        source = conf.get(PROBE_SOURCE, SOURCE_BOARD)
+        fields[vol.Required(f"channel_{channel}")] = section(
+            vol.Schema({
+                vol.Required(PROBE_SOURCE, default=source): SelectSelector(
+                    SelectSelectorConfig(options=[SOURCE_BOARD, SOURCE_BETA], translation_key=PROBE_SOURCE)
+                ),
+                vol.Required(PROBE_R25, default=conf.get(PROBE_R25, DEFAULT_R25)): NumberSelector(
+                    NumberSelectorConfig(min=0.1, max=1000, step=0.01, mode=NumberSelectorMode.BOX,
+                                         unit_of_measurement="kΩ")
+                ),
+                vol.Required(PROBE_BETA, default=conf.get(PROBE_BETA, DEFAULT_BETA)): NumberSelector(
+                    NumberSelectorConfig(min=1000, max=10000, step=1, mode=NumberSelectorMode.BOX,
+                                         unit_of_measurement="K")
+                ),
+            }),
+            # Channels already converted stay open, the others collapsed.
+            {"collapsed": source != SOURCE_BETA},
+        )
+    return vol.Schema(fields)
+
+
 class CollectorOptionsFlow(MqttOptionsFlow):
+    @property
+    def _model(self) -> CollectorModel:
+        return MODELS[self.config_entry.data[CONF_MODEL]]
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if self._model.resistance_register is None:
+            return await super().async_step_init(user_input)
+        return self.async_show_menu(step_id="init", menu_options=["polling", "probes", "mqtt"])
+
     async def async_step_polling(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        options = self.config_entry.options
         if user_input is not None:
-            return self.async_create_entry(
-                data={**self.config_entry.options, OPT_INTERVAL: int(user_input[OPT_INTERVAL])}
-            )
+            return self.async_create_entry(data={
+                **options,
+                OPT_INTERVAL: int(user_input[OPT_INTERVAL]),
+                OPT_FILTER: int(user_input[OPT_FILTER]),
+            })
         schema = vol.Schema({
             vol.Required(
-                OPT_INTERVAL, default=self.config_entry.options.get(OPT_INTERVAL, DEFAULT_INTERVAL)
+                OPT_INTERVAL, default=options.get(OPT_INTERVAL, DEFAULT_INTERVAL)
             ): vol.All(vol.Coerce(int), vol.Range(min=5, max=3600)),
+            vol.Required(OPT_FILTER, default=options.get(OPT_FILTER, 0)): NumberSelector(
+                NumberSelectorConfig(min=0, max=FILTER_MAX, step=1, mode=NumberSelectorMode.BOX,
+                                     unit_of_measurement="s")
+            ),
         })
         return self.async_show_form(step_id="polling", data_schema=schema)
+
+    async def async_step_probes(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        model = self._model
+        if user_input is not None:
+            probes: dict[str, dict[str, Any]] = {}
+            for channel in range(1, model.channels + 1):
+                conf = user_input[f"channel_{channel}"]
+                probes[str(channel)] = {
+                    PROBE_SOURCE: conf[PROBE_SOURCE],
+                    PROBE_R25: float(conf[PROBE_R25]),
+                    PROBE_BETA: float(conf[PROBE_BETA]),
+                }
+            return self.async_create_entry(data={**self.config_entry.options, OPT_PROBES: probes})
+        return self.async_show_form(
+            step_id="probes",
+            data_schema=_probes_schema(model, self.config_entry.options.get(OPT_PROBES) or {}),
+        )
 
 
 class CollectorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
